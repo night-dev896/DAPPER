@@ -44,7 +44,7 @@ the fluid convection between horizontal plates with different temperatures.</p>
 <details class="source">
 <summary>
 <span>Expand source code</span>
-<a href="https://github.com/nansencenter/DAPPER/blob/master/dapper/mods/Lorenz63/__init__.py#L0-L77" class="git-link">Browse git</a>
+<a href="https://github.com/nansencenter/DAPPER/blob/master/dapper/mods/Lorenz63/__init__.py#L0-L40" class="git-link">Browse git</a>
 </summary>
 <pre><code class="python">&#34;&#34;&#34;The classic exhibitor of chaos, consisting of 3 coupled ODEs.
 
@@ -60,8 +60,8 @@ See demo.py for more info.
 import numpy as np
 
 import dapper.mods as modelling
-import dapper.tools.liveplotting as LP
-from dapper.mods.integration import integrate_TLM
+
+from .extras import LPs, d2x_dtdx, dstep_dx
 
 __pdoc__ = {&#34;demo&#34;: False}
 
@@ -82,48 +82,11 @@ def dxdt(x):
     return d
 
 
-# Time-step integration.
 step = modelling.with_rk4(dxdt, autonom=True)
 
-# Time span for plotting. Typically: ≈10 * &#34;system time scale&#34;.
 Tplot = 4.0
 
-# Example initial state -- should not matter for benchmarks,
-# coz system is chaotic, and we average stats after a BurnIn time.
-# But it&#39;s often convenient to have a point on the attractor, or basin,
-# or at least ensure &#34;physicality&#34;.
-x0 = np.array([1.509, -1.531, 25.46])
-
-
-################################################
-# OPTIONAL (not necessary for EnKF or PartFilt):
-################################################
-def d2x_dtdx(x):
-    &#34;&#34;&#34;Tangent linear model (TLM). I.e. the Jacobian of dxdt(x).&#34;&#34;&#34;
-    x, y, z = x
-    A = np.array(
-        [[-sig, sig, 0],
-         [rho-z, -1, -x],
-         [y, x, -beta]])
-    return A
-
-
-def dstep_dx(x, t, dt):
-    &#34;&#34;&#34;Compute resolvent (propagator) of the TLM. I.e. the Jacobian of `step(x)`.&#34;&#34;&#34;
-    return integrate_TLM(d2x_dtdx(x), dt, method=&#39;approx&#39;)
-
-
-################################################
-# Add some non-default liveplotters
-################################################
-params = dict(labels=&#39;xyz&#39;, Tplot=1)
-
-
-def LPs(jj=None, params=params): return [
-    (12, 1, LP.correlations),
-    (14, 1, LP.sliding_marginals(jj, zoomy=0.8, **params)),
-    (13, 1, LP.phase_particles(is_3d=True, obs_inds=jj, **params)),
-]</code></pre>
+x0 = np.array([1.509, -1.531, 25.46])</code></pre>
 </details>
 </section>
 <section>
@@ -140,6 +103,12 @@ def LPs(jj=None, params=params): return [
 <dt><code class="name"><a title="dapper.mods.Lorenz63.bocquet2012" href="bocquet2012.html">bocquet2012</a></code></dt>
 <dd>
 <div class="desc"><p>Reproduce results from Fig 11 of <code><a title="bib.bocquet2012combining" href="../../../bib.html#bib.bocquet2012combining">bocquet2012combining</a></code>.</p></div>
+</dd>
+<!-- CHANGE: Short submodule name -->
+<!-- https://github.com/pdoc3/pdoc/issues/265#issuecomment-702426471 -->
+<dt><code class="name"><a title="dapper.mods.Lorenz63.extras" href="extras.html">extras</a></code></dt>
+<dd>
+<div class="desc"><p>Extra functionality (not necessary for the EnKF or the particle filter).</p></div>
 </dd>
 <!-- CHANGE: Short submodule name -->
 <!-- https://github.com/pdoc3/pdoc/issues/265#issuecomment-702426471 -->
@@ -187,58 +156,6 @@ def dxdt(x):
     return d</code></pre>
 </details>
 </dd>
-<dt id="dapper.mods.Lorenz63.d2x_dtdx"><code class="name flex">
-<span>def <span class="ident">d2x_dtdx</span></span>(<span>x)</span>
-</code></dt>
-<dd>
-<div class="desc"><p>Tangent linear model (TLM). I.e. the Jacobian of dxdt(x).</p></div>
-<details class="source">
-<summary>
-<span>Expand source code</span>
-<a href="https://github.com/nansencenter/DAPPER/blob/master/dapper/mods/Lorenz63/__init__.py#L53-L60" class="git-link">Browse git</a>
-</summary>
-<pre><code class="python">def d2x_dtdx(x):
-    &#34;&#34;&#34;Tangent linear model (TLM). I.e. the Jacobian of dxdt(x).&#34;&#34;&#34;
-    x, y, z = x
-    A = np.array(
-        [[-sig, sig, 0],
-         [rho-z, -1, -x],
-         [y, x, -beta]])
-    return A</code></pre>
-</details>
-</dd>
-<dt id="dapper.mods.Lorenz63.dstep_dx"><code class="name flex">
-<span>def <span class="ident">dstep_dx</span></span>(<span>x, t, dt)</span>
-</code></dt>
-<dd>
-<div class="desc"><p>Compute resolvent (propagator) of the TLM. I.e. the Jacobian of <code>step(x)</code>.</p></div>
-<details class="source">
-<summary>
-<span>Expand source code</span>
-<a href="https://github.com/nansencenter/DAPPER/blob/master/dapper/mods/Lorenz63/__init__.py#L63-L65" class="git-link">Browse git</a>
-</summary>
-<pre><code class="python">def dstep_dx(x, t, dt):
-    &#34;&#34;&#34;Compute resolvent (propagator) of the TLM. I.e. the Jacobian of `step(x)`.&#34;&#34;&#34;
-    return integrate_TLM(d2x_dtdx(x), dt, method=&#39;approx&#39;)</code></pre>
-</details>
-</dd>
-<dt id="dapper.mods.Lorenz63.LPs"><code class="name flex">
-<span>def <span class="ident">LPs</span></span>(<span>jj=None, params={'labels': 'xyz', 'Tplot': 1})</span>
-</code></dt>
-<dd>
-<div class="desc"></div>
-<details class="source">
-<summary>
-<span>Expand source code</span>
-<a href="https://github.com/nansencenter/DAPPER/blob/master/dapper/mods/Lorenz63/__init__.py#L74-L78" class="git-link">Browse git</a>
-</summary>
-<pre><code class="python">def LPs(jj=None, params=params): return [
-    (12, 1, LP.correlations),
-    (14, 1, LP.sliding_marginals(jj, zoomy=0.8, **params)),
-    (13, 1, LP.phase_particles(is_3d=True, obs_inds=jj, **params)),
-]</code></pre>
-</details>
-</dd>
 </dl>
 </section>
 <section>
@@ -275,6 +192,9 @@ data-gaCategoryParameter="dapper.mods.Lorenz63">
 <li><code><a title="dapper.mods.Lorenz63.bocquet2012" href="bocquet2012.html">bocquet2012</a></code></li>
 <!-- CHANGE: Short submodule name -->
 <!-- https://github.com/pdoc3/pdoc/issues/265#issuecomment-702426471 -->
+<li><code><a title="dapper.mods.Lorenz63.extras" href="extras.html">extras</a></code></li>
+<!-- CHANGE: Short submodule name -->
+<!-- https://github.com/pdoc3/pdoc/issues/265#issuecomment-702426471 -->
 <li><code><a title="dapper.mods.Lorenz63.mandel2016" href="mandel2016.html">mandel2016</a></code></li>
 <!-- CHANGE: Short submodule name -->
 <!-- https://github.com/pdoc3/pdoc/issues/265#issuecomment-702426471 -->
@@ -287,9 +207,6 @@ data-gaCategoryParameter="dapper.mods.Lorenz63">
 <li><h3><a href="#header-functions">Functions</a></h3>
 <ul class="">
 <li><code><a title="dapper.mods.Lorenz63.dxdt" href="#dapper.mods.Lorenz63.dxdt">dxdt</a></code></li>
-<li><code><a title="dapper.mods.Lorenz63.d2x_dtdx" href="#dapper.mods.Lorenz63.d2x_dtdx">d2x_dtdx</a></code></li>
-<li><code><a title="dapper.mods.Lorenz63.dstep_dx" href="#dapper.mods.Lorenz63.dstep_dx">dstep_dx</a></code></li>
-<li><code><a title="dapper.mods.Lorenz63.LPs" href="#dapper.mods.Lorenz63.LPs">LPs</a></code></li>
 </ul>
 </li>
 </ul>
